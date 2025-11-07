@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BioCrypta — DNA Decryptor Terminal</title>
+
+<!-- Minimal external font for style; site still works without it -->
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#05060a;
+    --panel:#0d1117;
+    --glow-cyan: #00ffd5;
+    --glow-mag: #ff4dd2;
+    --muted: #9aa6b2;
+    --accent: #00e5a8;
+  }
+  html,body{height:100%;margin:0;font-family:'Roboto Mono',monospace;background:radial-gradient(ellipse at 20% 10%, rgba(0,220,200,0.03) 0%, rgba(0,0,0,0) 20%), var(--bg); color:#d7e6ea;}
+  .container{max-width:1100px;margin:30px auto;padding:24px;}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:72px;height:72px;border-radius:12px;
+    background:linear-gradient(135deg,var(--glow-cyan),var(--glow-mag));
+    box-shadow:0 8px 30px rgba(0,255,213,0.08), inset 0 -8px 30px rgba(255,77,210,0.08);
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:#021014;font-family:'Orbitron',sans-serif;
+  }
+  .title{font-family:'Orbitron',sans-serif;font-size:20px;letter-spacing:1px}
+  .subtitle{font-size:12px;color:var(--muted)}
+  nav{display:flex;gap:10px}
+  .tab{padding:8px 14px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03);cursor:pointer;color:#bfeee0}
+  .tab.active{box-shadow:0 0 18px rgba(0,255,213,0.06);border:1px solid rgba(0,255,213,0.08); background: linear-gradient(180deg, rgba(0,255,213,0.02), rgba(255,77,210,0.01))}
+  main{display:grid;grid-template-columns:1fr 380px;gap:20px;margin-top:22px}
+  /* left panel */
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.002));border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.04);box-shadow: 0 10px 30px rgba(2,6,10,0.6);}
+  h2{margin:6px 0 12px;font-family:'Orbitron',sans-serif;color:var(--accent)}
+  label{display:block;margin:8px 0 6px;color:var(--muted);font-size:13px}
+  textarea.input, input[type="text"]{width:100%;background:#071018;border:1px solid rgba(255,255,255,0.03);color:#dff8f0;padding:12px;border-radius:8px;font-family:inherit;font-size:14px;resize:vertical;min-height:90px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .btn{
+    background:transparent;border:1px solid rgba(255,255,255,0.04);padding:10px 14px;border-radius:8px;cursor:pointer;color:#c9fff0;font-weight:700;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6); transition:all .18s ease;
+  }
+  .btn.futuristic{
+    background:linear-gradient(90deg, rgba(0,255,213,0.06), rgba(255,77,210,0.04));
+    border:1px solid rgba(0,255,213,0.14);
+    box-shadow: 0 8px 30px rgba(0,255,213,0.06), 0 0 26px rgba(255,77,210,0.02);
+  }
+  .btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+  .output-box{background:linear-gradient(180deg, rgba(3,12,16,0.7), rgba(3,12,16,0.4));padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);min-height:64px;white-space:pre-wrap;color:#c7fff4}
+  .mut-normal{box-shadow:0 0 18px rgba(0,255,160,0.06);border:1px solid rgba(0,255,160,0.08)}
+  .mut-alert{box-shadow:0 0 18px rgba(255,80,80,0.08);border:1px solid rgba(255,80,80,0.12)}
+  .small{font-size:12px;color:var(--muted)}
+  .row{display:flex;gap:10px;align-items:center}
+  /* right panel */
+  .side{position:relative;height:100%}
+  .helix-wrap{position:absolute;right:-40px;top:-40px;opacity:0.14;pointer-events:none}
+  /* helix made with multiple animated lines */
+  .helix{
+    width:280px;height:280px;position:relative;overflow:visible;
+  }
+  .strand{
+    position:absolute;left:50%;top:0;width:2px;height:100%;
+    transform-origin:center top;
+    background:linear-gradient(180deg, rgba(0,255,213,0.8), rgba(255,77,210,0.8));
+    border-radius:3px;filter:blur(2px);
+  }
+  /* footer */
+  footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px;padding:18px}
+  .credits{opacity:0.9}
+  /* table style */
+  table{width:100%;border-collapse:collapse;margin-top:12px;color:#dbeff0}
+  th,td{padding:6px 8px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:left;font-size:13px}
+  th{color:var(--muted);font-weight:700;font-size:12px}
+  .tag{display:inline-block;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.02);font-weight:700}
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  /* responsive */
+  @media (max-width:980px){
+    main{grid-template-columns:1fr; }
+    .helix-wrap{display:none}
+  }
+
+  /* Tiny helix animation using transforms on multiple pseudo-lines */
+  @keyframes swayA {0%{transform:translateX(-24px) rotate(0deg)}50%{transform:translateX(24px) rotate(6deg)}100%{transform:translateX(-24px) rotate(0deg)}}
+  @keyframes swayB {0%{transform:translateX(24px) rotate(6deg)}50%{transform:translateX(-24px) rotate(0deg)}100%{transform:translateX(24px) rotate(6deg)}}
+  /* glow pulse for outputs */
+  @keyframes pulseGlow {0%{box-shadow:0 0 8px rgba(0,255,160,0.02)}50%{box-shadow:0 0 20px rgba(0,255,160,0.06)}100%{box-shadow:0 0 8px rgba(0,255,160,0.02)}}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">BC</div>
+        <div>
+          <div class="title">BioCrypta <span style="font-size:12px;color:var(--muted)">// DNA Decryptor Terminal</span></div>
+          <div class="subtitle">Futuristic lab interface · Simulation & Bio-Encryption</div>
+        </div>
+      </div>
+
+      <nav>
+        <button class="tab active" data-tab="convert" onclick="switchTab('convert', this)">Encrypt / Decrypt</button>
+        <button class="tab" data-tab="analyze" onclick="switchTab('analyze', this)">Analyze</button>
+        <button class="tab" data-tab="about" onclick="switchTab('about', this)">About</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- LEFT: core tools -->
+      <section>
+        <!-- CONVERT TAB -->
+        <div id="convert" class="panel active-panel">
+          <div class="top-row">
+            <h2>Encrypt & Translate</h2>
+            <div class="small">Tip: type text or paste DNA. Works offline.</div>
+          </div>
+
+          <label>Input (English text or DNA)</label>
+          <textarea id="inText" class="input" placeholder="Type text to convert → DNA, or paste a DNA sequence (A,T,G,C) to decode."></textarea>
+
+          <div class="controls" style="margin-top:10px">
+            <button class="btn futuristic" onclick="textToDNA()">Text → DNA</button>
+            <button class="btn futuristic" onclick="dnaToText()">DNA → Text</button>
+            <button class="btn" onclick="clearFields()">Clear</button>
+            <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+              <input type="file" id="fileInput" style="display:none" accept=".txt,.fasta" onchange="handleFile(event)">
+              <button class="btn" onclick="document.getElementById('fileInput').click()">Load .fasta/.txt</button>
+              <button class="btn" onclick="copyInput()">Copy Input</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+            <div style="flex:1">
+              <label>Binary (8-bit groups)</label>
+              <div id="binaryOut" class="output-box small">—</div>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btn" onclick="copyOut('binaryOut')">Copy Binary</button>
+                <button class="btn" onclick="downloadText('binary','binary_output.txt')">Download</button>
+              </div>
+            </div>
+
+            <div style="flex:1">
+              <label>DNA Sequence (ATGC)</label>
+              <div id="dnaOut" class="output-box small">—</div>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btn" onclick="copyOut('dnaOut')">Copy DNA</button>
+                <button class="btn" onclick="downloadText('dna','dna_output.txt')">Download</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ANALYZE TAB -->
+        <div id="analyze" class="panel" style="display:none;margin-top:14px;">
+          <h2>DNA Disease Simulation</h2>
+          <div class="small">Paste a DNA sequence or upload a file. This is a playful simulation, not medical advice.</div>
+
+          <label>DNA Sequence for Analysis</label>
+          <textarea id="analyzeInput" class="input" placeholder="Paste DNA here (A,T,G,C). You may also upload a .fasta"></textarea>
+
+          <div class="controls" style="margin-top:8px">
+            <button class="btn futuristic" onclick="runAnalysis()">Analyze DNA</button>
+            <button class="btn" onclick="randomScan()">Run Random Scan</button>
+            <button class="btn" onclick="clearAnalyze()">Clear</button>
+            <div style="margin-left:auto">
+              <button class="btn" onclick="copyOut('analysisOut')">Copy Result</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div id="analysisOut" class="output-box">Results will appear here.</div>
+
+            <div id="analysisTableArea"></div>
+          </div>
+          <div style="margin-top:10px" class="small">Demo patterns recognized (simulated): BRCA1, TP53, HBB</div>
+        </div>
+
+        <!-- ABOUT TAB -->
+        <div id="about" class="panel" style="display:none;margin-top:14px;">
+          <h2>About BioCrypta</h2>
+          <p class="small">BioCrypta is an educational and demo tool that combines binary-DNA encoding with a playful mutation detector. It demonstrates how information can be mapped to DNA alphabets and how codon changes could be represented. It is <strong>not</strong> a diagnostic tool.</p>
+
+          <h3 style="margin-top:8px">How the conversion works</h3>
+          <ol class="small">
+            <li>Each character is converted to an 8-bit ASCII binary string (e.g. 'A' → 01000001).</li>
+            <li>Binary is split into 2-bit chunks: 00, 01, 10, 11.</li>
+            <li>Mapping: <code>00→A</code>, <code>01→T</code>, <code>10→G</code>, <code>11→C</code>.</li>
+            <li>Reversing maps DNA bases back to 2-bit groups then back to ASCII characters.</li>
+          </ol>
+          <h3 style="margin-top:8px">Credits</h3>
+          <p class="small credits">Project by Div C — Cyber Biogenetics Division</p>
+        </div>
+      </section>
+
+      <!-- RIGHT: helix + quick controls -->
+      <aside class="side">
+        <div class="panel" style="height:100%">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div style="font-size:12px;color:var(--muted)">STATUS</div>
+              <div style="font-weight:700;color:var(--accent)">BioCrypta v1.0</div>
+            </div>
+            <div style="text-align:right">
+              <div class="small">Mode</div>
+              <div class="tag">Lab Interface</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="small">Quick examples</div>
+          <table aria-hidden="true">
+            <thead><tr><th>Sample</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td>ATGCGTAAACGTTGA</td><td>BRCA1 pattern (simulated)</td></tr>
+              <tr><td>GTTGACCTGAAT</td><td>TP53 pattern (simulated)</td></tr>
+              <tr><td>TTGCCGAAGCTT</td><td>HBB pattern (sickle cell - simulated)</td></tr>
+            </tbody>
+          </table>
+
+          <div style="margin-top:12px">
+            <label class="small">Quick paste</label>
+            <input id="quickSample" type="text" placeholder="Paste a sample and click ▶" style="width:100%;padding:8px;border-radius:6px;background:#071018;border:1px solid rgba(255,255,255,0.02);color:#e7fff7" />
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn" onclick="document.getElementById('analyzeInput').value=document.getElementById('quickSample').value;">Load</button>
+              <button class="btn futuristic" onclick="document.getElementById('inText').value=document.getElementById('quickSample').value;">Load to Converter</button>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="helix-wrap">
+          <svg class="helix" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <!-- multiple sinuous lines to mimic helix -->
+            <defs>
+              <linearGradient id="g1" x1="0" x2="1">
+                <stop offset="0" stop-color="#00ffd5"/>
+                <stop offset="1" stop-color="#ff4dd2"/>
+              </linearGradient>
+            </defs>
+            <g transform="translate(10,10) scale(0.9)">
+              <path d="M10 10 C 40 30, 60 70, 80 90 C 100 110, 120 150, 150 170" stroke="url(#g1)" stroke-width="2.2" fill="none" opacity="0.9" style="filter: blur(1px); transform-origin: center; animation: swayA 6s ease-in-out infinite;"></path>
+              <path d="M0 170 C 30 150, 60 110, 90 90 C 120 70, 140 30, 170 10" stroke="url(#g1)" stroke-width="2.2" fill="none" opacity="0.85" style="filter: blur(1px); transform-origin: center; animation: swayB 6s ease-in-out infinite;"></path>
+              <!-- orbiting glowing dots -->
+              <circle cx="40" cy="35" r="2.6" fill="#00ffd5" opacity="0.9"><animate attributeName="cy" values="35;80;35" dur="6s" repeatCount="indefinite"/></circle>
+              <circle cx="95" cy="90" r="2.6" fill="#ff4dd2" opacity="0.9"><animate attributeName="cy" values="90;40;90" dur="6s" repeatCount="indefinite"/></circle>
+            </g>
+          </svg>
+        </div>
+
+      </aside>
+    </main>
+
+    <footer>
+      <div>BioCrypta Simulation Engine © 2025 — For educational use only</div>
+      <div style="margin-top:8px" class="credits">Project by Div C — Cyber Biogenetics Division</div>
+    </footer>
+  </div>
+
+<script>
+/* ---------- Utilities ---------- */
+
+/* sanitize sequence: accept A,T,G,C (U->T), ignore other chars */
+function sanitizeDNA(s){
+  if(!s) return '';
+  s = s.toUpperCase().replace(/U/g,'T');
+  let out = s.replace(/[^ATGC]/g,'');
+  return out;
+}
+
+/* read file (.txt or .fasta) and extract sequence */
+function handleFile(e){
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const text = ev.target.result;
+    // If FASTA, ignore header lines
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    let seq = lines.join('');
+    if(lines[0] && lines[0].startsWith('>')){
+      seq = lines.slice(1).join('');
+    }
+    seq = seq.replace(/\s+/g,'');
+    // load into both fields intelligently
+    if(document.querySelector('.tab.active') && document.querySelector('.tab.active').dataset.tab === 'convert'){
+      document.getElementById('inText').value = seq;
+    } else {
+      document.getElementById('analyzeInput').value = seq;
+    }
+  }
+  reader.readAsText(f);
+}
+
+/* copy content to clipboard */
+function copyOut(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const v = el.textContent || el.innerText || el.value || '';
+  navigator.clipboard.writeText(v).then(()=> {
+    flashNotice('Copied to clipboard');
+  }, ()=> {
+    alert('Copy failed — your browser may block clipboard access.');
+  });
+}
+function copyInput(){
+  const v = document.getElementById('inText').value || '';
+  navigator.clipboard.writeText(v).then(()=> flashNotice('Input copied'));
+}
+function flashNotice(msg){
+  // small temporary toast (console fallback)
+  console.log(msg);
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.position='fixed';t.style.right='20px';t.style.bottom='20px';
+  t.style.background='rgba(0,0,0,0.6)';t.style.padding='10px 14px';t.style.borderRadius='8px';
+  t.style.color='#cbe';t.style.zIndex=9999;document.body.appendChild(t);
+  setTimeout(()=> t.remove(),1600);
+}
+
+/* download text content */
+function downloadText(idOrText, filename='download.txt'){
+  let text='';
+  const el = document.getElementById(idOrText);
+  if(el) text = el.textContent || el.value || el.innerText || '';
+  else text = idOrText;
+  const blob = new Blob([text], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+  setTimeout(()=> { URL.revokeObjectURL(url); a.remove(); }, 500);
+}
+
+/* ---------- Conversion logic ---------- */
+/* mapping: 00->A,01->T,10->G,11->C */
+const TWO_TO_BASE = {'00':'A','01':'T','10':'G','11':'C'};
+const BASE_TO_TWO = {'A':'00','T':'01','G':'10','C':'11'};
+
+/* Convert plain text -> binary -> DNA */
+function textToDNA(){
+  const txt = document.getElementById('inText').value || '';
+  if(!txt){ flashNotice('Type some text first'); return; }
+  let binaryChunks = [];
+  for(let i=0;i<txt.length;i++){
+    const code = txt.charCodeAt(i);
+    const bin = code.toString(2).padStart(8,'0');
+    binaryChunks.push(bin);
+  }
+  const binaryStr = binaryChunks.join(' ');
+  // map into DNA by pairs
+  let dna = '';
+  for(let part of binaryChunks){
+    for(let i=0;i<8;i+=2){
+      const pair = part.slice(i,i+2);
+      dna += TWO_TO_BASE[pair] || 'N';
+    }
+  }
+  document.getElementById('binaryOut').textContent = binaryStr;
+  document.getElementById('dnaOut').textContent = dna;
+  animateOutput('dnaOut', 'mut-normal');
+}
+
+/* Convert DNA sequence -> binary -> text */
+function dnaToText(){
+  let s = document.getElementById('inText').value || '';
+  s = sanitizeDNA(s);
+  if(!s){ flashNotice('Paste a DNA sequence (A,T,G,C)'); return; }
+  // ensure length is multiple of 4 bases (4 bases = 8 bits)
+  if(s.length % 4 !== 0){
+    // pad with A (00) to complete last byte
+    const needed = 4 - (s.length % 4);
+    s = s + 'A'.repeat(needed);
+  }
+  // convert each base to 2 bits then group into bytes
+  let bits = '';
+  for(let i=0;i<s.length;i++){
+    const b = BASE_TO_TWO[s[i]] || '00';
+    bits += b;
+  }
+  let bytes = [];
+  for(let i=0;i<bits.length;i+=8){
+    bytes.push(bits.slice(i,i+8));
+  }
+  let out = '';
+  for(let byte of bytes){
+    const val = parseInt(byte,2);
+    out += String.fromCharCode(val);
+  }
+  // show
+  document.getElementById('binaryOut').textContent = bytes.join(' ');
+  document.getElementById('dnaOut').textContent = s;
+  document.getElementById('inText').value = out;
+  animateOutput('dnaOut', 'mut-normal');
+}
+
+/* ---------- Analysis simulation ---------- */
+
+const DEMO_PATTERNS = [
+  {seq:'ATGCGTAAACGTTGA', name:'BRCA1 Simulated Anomaly', gene:'BRCA1', effect:'Frame disruption', impact:'HIGH'},
+  {seq:'GTTGACCTGAAT', name:'TP53 Simulated Anomaly', gene:'TP53', effect:'Missense cluster', impact:'MODERATE'},
+  {seq:'TTGCCGAAGCTT', name:'HBB Simulated Anomaly', gene:'HBB', effect:'Sickle variant', impact:'HIGH'}
+];
+
+function runAnalysis(){
+  let s = document.getElementById('analyzeInput').value || '';
+  s = sanitizeDNA(s);
+  if(!s){
+    document.getElementById('analysisOut').textContent = 'Please paste a DNA sequence containing A,T,G,C.';
+    document.getElementById('analysisOut').className='output-box';
+    return;
+  }
+  // try to find demo patterns
+  let hit = null;
+  for(let p of DEMO_PATTERNS){
+    if(s.includes(p.seq)){
+      hit = p; break;
+    }
+  }
+
+  if(hit){
+    const html = `<div style="font-weight:700;color:#ffe6f0">🚩 Mutation Detected — ${hit.name}</div>
+      <div class="small" style="margin-top:6px">Detected pattern: <code>${hit.seq}</code></div>
+      <div style="margin-top:8px">Summary: <strong>${hit.effect}</strong> — Impact: <strong>${hit.impact}</strong></div>
+      <div style="margin-top:8px;font-size:13px;color:var(--muted)">Note: This is a simulated result for educational/demo purposes.</div>`;
+    document.getElementById('analysisOut').innerHTML = html;
+    createAnalysisTable(hit, s.indexOf(hit.seq)+1);
+    animateOutput('analysisOut','mut-alert');
+  } else {
+    document.getElementById('analysisOut').innerHTML = `<div style="color:#bfffe3;font-weight:700">No known mutation pattern detected.</div>
+      <div class="small" style="margin-top:6px">Try sample patterns from the right panel or run a random scan.</div>`;
+    document.getElementById('analysisTableArea').innerHTML = '';
+    animateOutput('analysisOut','mut-normal');
+  }
+}
+
+/* Build table with a small, neat row */
+function createAnalysisTable(hit, pos){
+  const area = document.getElementById('analysisTableArea');
+  area.innerHTML = `
+    <table>
+      <thead><tr><th>Gene</th><th>Pattern</th><th>Position</th><th>Effect</th><th>Impact</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>${hit.gene}</td>
+          <td><code>${hit.seq}</code></td>
+          <td>${pos}</td>
+          <td>${hit.effect}</td>
+          <td style="color:${hit.impact==='HIGH'?'#ff8383':'#ffd27a'}">${hit.impact}</td>
+        </tr>
+      </tbody>
+    </table>
+  `;
+}
+
+/* Random fun scan that fabricates playful anomalies */
+function randomScan(){
+  const anomalies = [
+    {name:'NEURO-404 Anomaly', gene:'NEUROX', effect:'Protein folding glitch', impact:'MODERATE'},
+    {name:'VIRA-SYNC Mutation 7', gene:'VIR7', effect:'Viral mimicry motif', impact:'HIGH'},
+    {name:'LUMEN-2 Micro-Shift', gene:'LUM2', effect:'Synaptic noise', impact:'LOW'},
+    {name:'SYNTH-ALPHA', gene:'ALPHA', effect:'Cryptic repeat expansion', impact:'MODERATE'}
+  ];
+  const a = anomalies[Math.floor(Math.random()*anomalies.length)];
+  const html = `<div style="font-weight:700;color:#ffb3ff">🎲 Random Scan Result — ${a.name}</div>
+    <div class="small" style="margin-top:6px">Gene signature: <strong>${a.gene}</strong></div>
+    <div style="margin-top:8px">Effect: <strong>${a.effect}</strong> — Impact: <strong>${a.impact}</strong></div>
+    <div style="margin-top:8px;font-size:13px;color:var(--muted)">This is playful simulation output to illustrate how detection might appear.</div>`;
+  document.getElementById('analysisOut').innerHTML = html;
+  document.getElementById('analysisTableArea').innerHTML = '';
+  animateOutput('analysisOut','mut-alert');
+}
+
+/* ---------- UI helpers ---------- */
+function animateOutput(id, cls){
+  const el = document.getElementById(id);
+  el.className = 'output-box';
+  if(cls) el.classList.add(cls);
+  // pulse
+  el.style.animation = 'pulseGlow 1.6s ease-in-out';
+  setTimeout(()=> el.style.animation = '', 1600);
+}
+
+/* Switch tabs */
+function switchTab(name, btn){
+  // tabs
+  document.querySelectorAll('.tab').forEach(t=> t.classList.remove('active'));
+  btn.classList.add('active');
+  // panels
+  document.querySelectorAll('section > .panel, section > #convert, section > #analyze').forEach(p=>{
+    // nothing
+  });
+  // show/hide
+  ['convert','analyze','about'].forEach(k=>{
+    const el = document.getElementById(k);
+    if(el) el.style.display = (k===name)?'block':'none';
+  });
+}
+
+/* clear / helpers */
+function clearFields(){
+  document.getElementById('inText').value = '';
+  document.getElementById('binaryOut').textContent = '—';
+  document.getElementById('dnaOut').textContent = '—';
+}
+function clearAnalyze(){
+  document.getElementById('analyzeInput').value = '';
+  document.getElementById('analysisOut').textContent = 'Results will appear here.';
+  document.getElementById('analysisTableArea').innerHTML = '';
+}
+
+/* initial load: make convert visible */
+document.addEventListener('DOMContentLoaded', ()=> {
+  switchTab('convert', document.querySelector('.tab[data-tab="convert"]'));
+});
+
+</script>
+</body>
+</html>
